@@ -92,11 +92,13 @@ await step('dark theme', async () => {
   await b.tap('فاتح');
 });
 
-await step('no horizontal scrolling on any screen', async () => {
+await step('no horizontal scrolling on any screen, also on the smallest iPhone', async () => {
+  await b.viewport(375, 667);
   for (const path of ['today', 'ads', 'clients', 'settings', 'templates', 'backup', 'new', `client/${luna.id}`, `ad/${dress.id}`, `edit/${dress.id}`, `send/${dressSend.id}`]) {
     await go(path);
     const wide = await b.js(`return document.documentElement.scrollWidth - innerWidth`);
     assert.ok(wide <= 0, `${path} is ${wide}px too wide`);
+    await shot(`se-${path.split('/')[0]}`);
   }
 });
 

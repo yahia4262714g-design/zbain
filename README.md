@@ -15,9 +15,11 @@ through WhatsApp or Instagram, and followed until the client answers, agrees and
 | `npm test` | Unit tests for numbers, links, dates, follow-up rules, backup files |
 | `npm run build` | Type check and build into `dist/` |
 | `npm run test:e2e` | Walk through the built app in WebKit at iPhone size (needs `ffmpeg`, `xvfb`, `webkit2gtk-driver`, `gir1.2-webkit2-4.1`, `python3-gi`) |
+| `npm run release` | Build and copy the result to `docs/`, which is what gets published |
 | `node scripts/make-icons.mjs` | Redraw icons and splash screens (needs Playwright) |
 
-Publishing: build, then deploy `dist/` to the Netlify site. `netlify.toml` holds the security and cache headers.
+Publishing: `npm run release`, then commit and push. GitHub Pages serves the `docs/` folder of the branch chosen in
+Settings > Pages, so change that setting before deleting or renaming the branch.
 Open apps notice the new version by themselves and ask before updating. Keep the same web address: a new
 address is a new, empty app for the phone.
 

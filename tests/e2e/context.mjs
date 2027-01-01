@@ -12,7 +12,7 @@ const CLIPS = process.env.CLIPS;
 const OUT = process.env.OUT;
 const SLOT = Number(process.env.SLOT ?? 0);
 const PORT = 4200 + SLOT;
-const URL = `http://localhost:${PORT}`;
+const URL = `http://localhost:${PORT}/zbain`;
 
 // The test browser has no share sheet and must not really open WhatsApp, so both are recorded instead.
 const STUBS = `
@@ -36,18 +36,18 @@ const OPEN_DB = `
   const db = await new Promise((r, j) => { request.onsuccess = () => r(request.result); request.onerror = () => j(request.error); });
 `;
 
-// Serves dist with the same security headers as the published site, and can really go away for the offline test.
+// Serves dist in a folder like the published site, and can really go away for the offline test.
 const DIST = fileURLToPath(new globalThis.URL('../../dist/', import.meta.url));
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2', png: 'image/png', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
-const CSP = /Content-Security-Policy = "([^"]+)"/.exec(await readFile(`${DIST}../netlify.toml`, 'utf8'))?.[1];
 
 class Server {
   start() {
     this.http = createServer(async (request, response) => {
-      const path = normalize(decodeURIComponent(request.url.split('?')[0])).replace(/^\/+/, '') || 'index.html';
+      const path = normalize(decodeURIComponent(request.url.split('?')[0])).replace(/^\/zbain\//, '') || 'index.html';
       try {
-        const body = await readFile(DIST + path);
-        response.writeHead(200, { 'content-type': TYPES[path.split('.').at(-1)] ?? 'application/octet-stream', 'content-security-policy': CSP, 'cache-control': 'no-cache' });
+        let body = await readFile(DIST + path);
+        if (this.newVersion && path === 'sw.js') body = `${body}`.replace(/\$\{PREFIX\}\w+/, '${PREFIX}next');
+        response.writeHead(200, { 'content-type': TYPES[path.split('.').at(-1)] ?? 'application/octet-stream', 'cache-control': 'max-age=600' });
         response.end(body);
       } catch {
         response.writeHead(404).end();
@@ -183,7 +183,7 @@ export async function open({ seed, isPrivate = false }) {
   });
 
   await b.viewport(390, 844);
-  await b.go(URL);
+  await b.go(`${URL}/`);
   await ready();
   await b.until(() => b.run('return Boolean((await navigator.serviceWorker.ready).active)'), 'service worker');
   let seeded;

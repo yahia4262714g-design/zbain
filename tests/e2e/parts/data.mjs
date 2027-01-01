@@ -26,6 +26,20 @@ await step('works offline after a full restart', async () => {
   await server.start();
 });
 
+await step('an update asks first and keeps every record', async () => {
+  const before = [await rows('clients'), await rows('ads'), await rows('sends'), await rows('media')];
+  server.newVersion = true;
+  await reload();
+  await b.see('في تحديث جديد للتطبيق', 10_000);
+  await shot('49-update');
+  await b.js('window.__old = true');
+  await b.tap('حدّث');
+  await b.until(async () => !(await b.js('return Boolean(window.__old)')) && (await b.find('#root > *')), 'new version opened', 10_000);
+  assert.deepEqual(await b.run('return (await caches.keys()).filter((key) => key.startsWith("al-omala-"))'), ['al-omala-next']);
+  assert.deepEqual([await rows('clients'), await rows('ads'), await rows('sends'), await rows('media')], before);
+  await b.see('اليوم');
+});
+
 let snapshot;
 const TABLES = ['clients', 'ads', 'sends', 'deals', 'templates', 'settings', 'media'];
 const readAll = async () => Object.fromEntries(await Promise.all(TABLES.map(async (table) => [table, (await rows(table)).sort((x, y) => (x.id < y.id ? -1 : 1))])));

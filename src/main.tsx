@@ -29,7 +29,7 @@ prepareApp().then(
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   const announce = (worker: ServiceWorker) => window.dispatchEvent(new CustomEvent('app-update', { detail: worker }));
   const hadController = Boolean(navigator.serviceWorker.controller);
-  navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then((registration) => {
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((registration) => {
     if (registration.waiting && hadController) announce(registration.waiting);
     registration.addEventListener('updatefound', () => {
       const worker = registration.installing;
