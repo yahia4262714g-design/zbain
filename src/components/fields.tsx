@@ -6,7 +6,8 @@ import { addDays, dayDiff, defaultTimeOn, fromInputs, relativeDayTime, toDateInp
 import { buildIcs, googleCalendarUrl, type CalendarEvent } from '../lib/ics.ts';
 import { cleanInstagram, instagramProfileUrl } from '../lib/instagram.ts';
 import { formatPhone, normalizePhone, swapPalestinianCode } from '../lib/phone.ts';
-import { canShareFiles, downloadFile, shareFiles } from '../lib/share.ts';
+import { IN_CLAUDE } from '../lib/platform.ts';
+import { saveFile } from '../lib/share.ts';
 import { countChars, fillTemplate } from '../lib/text.ts';
 import { showToast } from '../lib/ui.ts';
 import type { TemplateKind } from '../lib/types.ts';
@@ -160,7 +161,10 @@ export function MessageBox({ value, onChange, brand, product, kind, aiRequest, m
           className="block w-full resize-none bg-transparent px-4 pt-3.5 pb-2 leading-7 outline-none"
         />
         <div className="flex items-center gap-1 px-1.5 pb-1.5">
-          <button type="button" className="btn btn-plain min-h-11 px-3" onClick={paste}><ClipboardPaste size={19} />لصق</button>
+          {/* Claude does not let a page read the clipboard. Holding the box shows the phone's own paste. */}
+          {!IN_CLAUDE && (
+            <button type="button" className="btn btn-plain min-h-11 px-3" onClick={paste}><ClipboardPaste size={19} />لصق</button>
+          )}
           <button
             type="button" className="btn btn-plain min-h-11 px-3" disabled={!value}
             onClick={() => showToast(copyText(value) ? 'انتسخ المسج' : 'ما انتسخ. اضغط مطوّل وانسخ.')}
@@ -214,10 +218,9 @@ export function CalendarButton({ event, className }: { event: CalendarEvent; cla
 
   function addFile() {
     const file = new File([buildIcs(event)], 'reminder.ics', { type: 'text/calendar' });
-    if (!canShareFiles([file])) return downloadFile(file);
-    void shareFiles([file]).then((result) => {
-      if (result === 'blocked') downloadFile(file);
+    void saveFile(file).then((result) => {
       if (result === 'shared') setOpen(false);
+      if (result === 'blocked') showToast('ما فتح ملف التقويم. جرّب Google Calendar.');
     });
   }
 

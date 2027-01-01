@@ -17,6 +17,7 @@ import { STATUS_LABEL, STATUSES } from '../lib/status.ts';
 import { CHANNEL_LABEL } from '../lib/text.ts';
 import type { Ad, Client, SendRecord, Status } from '../lib/types.ts';
 import { deleteWithUndo, guard, showToast } from '../lib/ui.ts';
+import { IN_CLAUDE } from '../lib/platform.ts';
 import { DealSheet } from '../components/Deals.tsx';
 import { CalendarButton, PlanPicker } from '../components/fields.tsx';
 import { ChannelIcon } from '../components/icons.tsx';
@@ -81,7 +82,7 @@ export function AdDetail({ id, sendId }: { id: string; sendId: string | null }) 
           {[title, ad.kind === 'free' ? 'إعلان مجاني' : 'شغل مدفوع', relativeDay(ad.madeAt)].filter(Boolean).join(' · ')}
         </p>
         {ad.archived && <p className="mt-2 text-honey-ink">هالإعلان بالأرشيف.</p>}
-        {ad.videoId && !hasVideo && <p className="mt-2 text-honey-ink">ملف الفيديو مش موجود على هالجهاز.</p>}
+        {!IN_CLAUDE && ad.videoId && !hasVideo && <p className="mt-2 text-honey-ink">ملف الفيديو مش موجود على هالجهاز.</p>}
       </div>
 
       {client && send && <SendPanel key={send.id} ad={ad} client={client} send={send} />}
@@ -197,7 +198,7 @@ export function AdDetail({ id, sendId }: { id: string; sendId: string | null }) 
             {
               label: 'حذف', icon: <Trash2 size={20} />, danger: true,
               onSelect: () => deleteWithUndo({
-                kind: 'ads', id: ad.id, title: 'تحذف هالإعلان؟', body: 'بينحذف مع الفيديو والمسج والسجل تبعه. العميل بيضل.',
+                kind: 'ads', id: ad.id, title: 'تحذف هالإعلان؟', body: `بينحذف مع ${IN_CLAUDE ? 'الغلاف' : 'الفيديو'} والمسج والسجل تبعه. العميل بيضل.`,
                 done: 'انحذف الإعلان', onDeleted: () => navigate('ads', { replace: true }),
               }),
             },

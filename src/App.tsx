@@ -3,6 +3,7 @@ import { Component, useEffect, useLayoutEffect, useState, type ReactNode } from 
 import { buildToday } from './lib/rules.ts';
 import { useData } from './lib/data.tsx';
 import { endOfDay, startOfDay } from './lib/dates.ts';
+import { IN_CLAUDE } from './lib/platform.ts';
 import { navigate, savedScroll, useRoute, type Route } from './lib/router.ts';
 import { applyTheme } from './lib/settings.ts';
 import { cx, Overlays } from './components/ui.tsx';
@@ -49,7 +50,10 @@ export function App() {
   // A filter change keeps the same screen, so it must not replay the entrance or jump to the top.
   const key = `${route.name}/${route.id ?? ''}`;
 
-  useLayoutEffect(() => window.scrollTo(0, savedScroll(route.path)), [key]);
+  // In braces: newer browsers return a promise from scrollTo, and React would call it as a cleanup.
+  useLayoutEffect(() => {
+    window.scrollTo(0, savedScroll(route.path));
+  }, [key]);
 
   useEffect(() => {
     applyTheme(settings.theme);
@@ -135,13 +139,19 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
   static getDerivedStateFromError() {
     return { failed: true };
   }
+  restart = () => {
+    navigate('today', { replace: true });
+    // Inside Claude the page cannot load itself again.
+    if (IN_CLAUDE) this.setState({ failed: false });
+    else location.reload();
+  };
   render() {
     if (!this.state.failed) return this.props.children;
     return (
       <main className="page text-center">
         <h1 className="mt-24 text-2xl font-bold">صار خطأ بهالشاشة</h1>
         <p className="mt-2 text-muted">بياناتك محفوظة. ارجع لليوم وجرّب مرة تانية.</p>
-        <button type="button" className="btn btn-main btn-big mx-auto mt-6 w-full max-w-72" onClick={() => { location.hash = '#/today'; location.reload(); }}>
+        <button type="button" className="btn btn-main btn-big mx-auto mt-6 w-full max-w-72" onClick={this.restart}>
           رجوع لليوم
         </button>
       </main>

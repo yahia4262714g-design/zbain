@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { goBack } from '../lib/router.ts';
 import { closeConfirm, closeStorageFull, closeToast, runToastAction, useUi } from '../lib/ui.ts';
+import { IN_CLAUDE } from '../lib/platform.ts';
 
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ');
 
@@ -222,11 +223,14 @@ export function Overlays({ onBackup }: { onBackup: () => void }) {
             ما انحفظ الملف لأنه ما ضل مساحة كافية. بياناتك القديمة كلها موجودة وما راح منها إشي.
           </p>
           <ul className="mt-4 grid gap-2">
-            {[
+            {(IN_CLAUDE ? [
+              'احذف إعلانات قديمة ما عاد بدك ياها.',
+              'شيل صور المنتج الزايدة من الإعلانات.',
+            ] : [
               'خزّن الغلاف بس، وخلي الفيديو بالصور.',
               'افتح إعلان قديم، ومن القائمة اختار "شيل الفيديو من التطبيق".',
               'فضّي مساحة من الآيفون نفسه.',
-            ].map((line) => (
+            ]).map((line) => (
               <li key={line} className="flex gap-3"><Check size={20} className="mt-1 flex-none text-accent-ink" />{line}</li>
             ))}
           </ul>

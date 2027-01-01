@@ -1,5 +1,6 @@
 import { db, newId } from './db.ts';
 import { countDays, relativeDayTime } from './dates.ts';
+import { local } from './local.ts';
 import { deleteMedia, forgetUrls } from './media.ts';
 import { changeStatus, confirmSent, planFor, react, recalcFollowUp, type Reaction, type SendPatch } from './rules.ts';
 import { getSettings, updateSettings } from './settings.ts';
@@ -184,12 +185,12 @@ const PENDING_KEY = 'pendingSend';
 type Pending = { id: string; step: SendStep; mode: 'first' | 'followup'; at: number };
 
 /**
- * Called inside the tap that leaves the app. localStorage is written immediately, because iOS may
+ * Called inside the tap that leaves the app. The local copy is written immediately, because iOS may
  * freeze the page before the database write finishes. resumePendingStep() repairs that on return.
  */
 export function markStep(id: string, step: SendStep, mode: 'first' | 'followup') {
   const at = Date.now();
-  localStorage.setItem(PENDING_KEY, JSON.stringify({ id, step, mode, at } satisfies Pending));
+  local.set(PENDING_KEY, JSON.stringify({ id, step, mode, at } satisfies Pending));
   return patchSend(id, (send) => stepPatch(send, step, mode, at));
 }
 
@@ -206,7 +207,7 @@ const stepPatch = (send: SendRecord, step: SendStep, mode: 'first' | 'followup',
 });
 
 export async function resumePendingStep(): Promise<void> {
-  const raw = localStorage.getItem(PENDING_KEY);
+  const raw = local.get(PENDING_KEY);
   if (!raw) return;
   try {
     const pending = JSON.parse(raw) as Pending;
@@ -217,17 +218,17 @@ export async function resumePendingStep(): Promise<void> {
         : stepPatch(send, pending.step, pending.mode, pending.at),
     );
   } catch {
-    localStorage.removeItem(PENDING_KEY);
+    local.remove(PENDING_KEY);
   }
 }
 
 export function answerSent(id: string) {
-  localStorage.removeItem(PENDING_KEY);
+  local.remove(PENDING_KEY);
   return patchSend(id, async (send) => confirmSent(send, await getSettings(), Date.now()));
 }
 
 export function answerNotYet(id: string) {
-  localStorage.removeItem(PENDING_KEY);
+  local.remove(PENDING_KEY);
   return patchSend(id, () => ({ step: 'idle', stepAt: null }));
 }
 
@@ -353,7 +354,10 @@ async function removeOrphanMedia() {
   const keys = (await db.media.toCollection().primaryKeys()) as string[];
   for (const key of keys.filter((k) => !used.has(k))) {
     const media = await db.media.get(key);
-    if (media && media.createdAt < Date.now() - 60 * 60_000) await deleteMedia([key]);
+    if (media && media.createdAt < Date.now() - 60 * 60_000) {
+      await deleteMedia([key]);
+      forgetUrls([key]);
+    }
   }
 }
 

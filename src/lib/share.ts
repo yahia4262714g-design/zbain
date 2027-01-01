@@ -1,3 +1,5 @@
+import { cloud } from './cloud.ts';
+
 export type ShareResult = 'shared' | 'cancelled' | 'blocked';
 
 export function canShareFiles(files: File[]): boolean {
@@ -23,6 +25,17 @@ export function shareFiles(files: File[]): Promise<ShareResult> {
     () => 'shared' as const,
     (error: unknown) => ((error as Error)?.name === 'AbortError' ? 'cancelled' : 'blocked'),
   );
+}
+
+/** Hand a file to the phone: the share sheet where there is one, else a download. Call it directly inside a tap. */
+export function saveFile(file: File): Promise<ShareResult> {
+  if (cloud) return cloud.save(file);
+  const download = (): ShareResult => {
+    downloadFile(file);
+    return 'shared';
+  };
+  if (!canShareFiles([file])) return Promise.resolve(download());
+  return shareFiles([file]).then((result) => (result === 'blocked' ? download() : result));
 }
 
 export function downloadFile(file: File) {

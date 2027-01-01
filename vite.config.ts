@@ -41,11 +41,37 @@ const securityMeta = (): Plugin => ({
   ],
 });
 
+/** What Claude's search shows about the page. */
+const SEARCH =
+  'تطبيق العملاء لإدارة الإعلانات المجانية اللي بتنبعت للبراندات: العملاء، الإعلانات، المسجات، المواعيد، المتابعة، والأسعار والدفعات. ' +
+  'A small client tracker for free sample video ads: who to send to today, who to follow up with, replies, prices and payments.';
+
+/**
+ * The page inside Claude: its own start file, no installation files and no service worker.
+ * Claude supplies the security rules, and theme.js goes into the page because public/ is not copied.
+ */
+const claudePage = (): Plugin => ({
+  name: 'claude-page',
+  transformIndexHtml: {
+    order: 'pre',
+    handler: (html) =>
+      html
+        .replace(/^.*(rel="(manifest|icon|apple-touch-icon)|apple-mobile|apple-touch-startup|mobile-web-app|name="(description|robots|referrer)").*\n/gm, '')
+        .replace('<script src="/theme.js"></script>', () => `<script>${readFileSync('public/theme.js', 'utf8')}</script>`)
+        .replace('/src/main.tsx', '/src/claude/main.tsx')
+        .replace('</title>', `</title>\n    <meta name="claude:search" content="${SEARCH}" />`),
+  },
+});
+
 const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
 
-export default defineConfig({
-  base: './',
-  plugins: [react(), tailwindcss(), serviceWorker(), securityMeta()],
-  define: { __APP_VERSION__: JSON.stringify(version) },
-  build: { target: 'safari16.4', assetsInlineLimit: 0 },
+export default defineConfig(({ mode }) => {
+  const claude = mode === 'claude';
+  return {
+    base: './',
+    plugins: [react(), tailwindcss(), ...(claude ? [claudePage()] : [serviceWorker(), securityMeta()])],
+    define: { __APP_VERSION__: JSON.stringify(version), __CLAUDE__: JSON.stringify(claude) },
+    publicDir: claude ? false : 'public',
+    build: { target: 'safari16.4', assetsInlineLimit: 0, outDir: claude ? 'dist-claude' : 'dist' },
+  };
 });

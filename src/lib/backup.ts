@@ -1,5 +1,6 @@
 import { db, newId } from './db.ts';
 import { putMedia, readMedia } from './media.ts';
+import { IN_CLAUDE } from './platform.ts';
 import { getSettings, updateSettings } from './settings.ts';
 import type { Ad, Client, Deal, Media, SendRecord, Settings, Template } from './types.ts';
 import { readEntry, readZip, writeZip, type ZipInput } from './zip.ts';
@@ -179,9 +180,10 @@ export async function restoreBackup(files: File[], onProgress?: (done: number, t
 
     for (const { file, entries, manifest } of opened) {
       for (const info of manifest.media) {
-        const entry = entries.find((e) => e.path === info.path);
+        // Inside Claude videos stay in Photos, so only the pictures come back.
+        const entry = IN_CLAUDE && info.kind === 'video' ? undefined : entries.find((e) => e.path === info.path);
         if (entry && !(await db.media.get(info.id))) {
-          const { path: _path, ...record } = info;
+          const { path: _path, asset: _asset, ...record } = info;
           await putMedia(record, new Blob([await readEntry(file, entry)], { type: info.type }));
         }
         if (entry) result.files += 1;
@@ -193,6 +195,7 @@ export async function restoreBackup(files: File[], onProgress?: (done: number, t
     throw error;
   }
 
+  if (IN_CLAUDE) return result;
   const stored = new Set((await db.media.toCollection().primaryKeys()) as string[]);
   for (const ad of await db.ads.toArray()) if (ad.videoId && !stored.has(ad.videoId)) result.missingVideos += 1;
   return result;

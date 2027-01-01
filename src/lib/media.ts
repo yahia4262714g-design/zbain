@@ -1,4 +1,6 @@
+import { liveQuery } from 'dexie';
 import { useEffect, useState } from 'react';
+import { cloud } from './cloud.ts';
 import { db, newId } from './db.ts';
 import { coverFromVideo, shrinkImage } from './cover.ts';
 import { isQuotaError } from './storage.ts';
@@ -12,6 +14,10 @@ export async function saveMedia(kind: MediaKind, blob: Blob, name: string): Prom
 }
 
 export async function putMedia(media: Media, blob: Blob) {
+  if (cloud) {
+    await db.media.put({ ...media, asset: await cloud.upload(blob) });
+    return;
+  }
   const write = (data: Blob | ArrayBuffer) =>
     db.transaction('rw', db.media, db.files, async () => {
       await db.files.put({ id: media.id, data });
@@ -28,12 +34,17 @@ export async function putMedia(media: Media, blob: Blob) {
 
 export async function readMedia(id: string): Promise<Blob | null> {
   const [media, file] = await Promise.all([db.media.get(id), db.files.get(id)]);
+  if (cloud) return media?.asset ? (await fetch(cloud.url(media.asset))).blob() : null;
   if (!media || !file) return null;
   return file.data instanceof Blob ? file.data : new Blob([file.data], { type: media.type });
 }
 
+// Uploaded pictures of deleted records. They are removed in forgetUrls, once the records are really gone.
+const unusedAssets = new Map<string, string>();
+
 export const deleteMedia = (ids: string[]) =>
   db.transaction('rw', db.media, db.files, async () => {
+    for (const media of await db.media.bulkGet(ids)) if (media?.asset) unusedAssets.set(media.id, media.asset);
     await db.media.bulkDelete(ids);
     await db.files.bulkDelete(ids);
   });
@@ -71,6 +82,16 @@ export function useMediaUrl(id: string | null | undefined): string | null {
       return;
     }
     setUrl(null);
+    if (cloud) {
+      // Another device can send the ad a moment before its picture, so keep listening.
+      const { url } = cloud;
+      const search = liveQuery(() => db.media.get(id)).subscribe((media) => {
+        if (!media?.asset) return;
+        urls.set(id, url(media.asset));
+        setUrl(url(media.asset));
+      });
+      return () => search.unsubscribe();
+    }
     readMedia(id).then((blob) => {
       if (!blob) return;
       const next = urls.get(id) ?? URL.createObjectURL(blob);
@@ -89,5 +110,8 @@ export function forgetUrls(ids: string[]) {
     const url = urls.get(id);
     if (url) URL.revokeObjectURL(url);
     urls.delete(id);
+    const asset = unusedAssets.get(id);
+    if (asset) cloud?.remove(asset);
+    unusedAssets.delete(id);
   }
 }

@@ -5,6 +5,7 @@ import { useData } from '../lib/data.tsx';
 import { fromInputs, toDateInput, toTimeInput } from '../lib/dates.ts';
 import { parseAmount } from '../lib/digits.ts';
 import { saveMedia } from '../lib/media.ts';
+import { IN_CLAUDE } from '../lib/platform.ts';
 import { shrinkImage } from '../lib/cover.ts';
 import { goBack } from '../lib/router.ts';
 import { guard, showToast } from '../lib/ui.ts';
@@ -79,7 +80,9 @@ export function AdEdit({ id }: { id: string }) {
             <div className="h-[148px] w-[112px] flex-none overflow-hidden rounded-2xl"><Cover ad={ad} name={name} /></div>
           )}
           <div className="grid min-w-0 flex-1 gap-2">
-            {picked?.video ? (
+            {picked?.video && IN_CLAUDE ? (
+              <p className="text-[15px] text-muted">رح ينحفظ الغلاف بس. الفيديو بيضل بالصور.</p>
+            ) : picked?.video ? (
               <Switch checked={coverOnly} onChange={setCoverOnly} label="خزّن الغلاف بس" hint={coverOnly ? 'الفيديو بيضل بالصور.' : 'الفيديو رح يتخزّن جوّا التطبيق.'} />
             ) : (
               <>

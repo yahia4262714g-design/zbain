@@ -14,6 +14,7 @@ import { canShareFiles, downloadFile, shareFiles } from '../lib/share.ts';
 import { buildAiRequest, CHANNEL_LABEL, fillTemplate } from '../lib/text.ts';
 import type { Ad, Client, SendRecord } from '../lib/types.ts';
 import { guard, showToast } from '../lib/ui.ts';
+import { IN_CLAUDE } from '../lib/platform.ts';
 import { CalendarButton, MessageBox, PhoneField } from '../components/fields.tsx';
 import { ChannelIcon } from '../components/icons.tsx';
 import { Cover } from '../components/parts.tsx';
@@ -77,9 +78,9 @@ function SendFlow({ send, client, ad, mode }: { send: SendRecord; client: Client
   }, []);
 
   // ---------- Video, loaded into memory before any tap ----------
-  const [video, setVideo] = useState<VideoState>(!followup && ad.videoId ? 'loading' : 'none');
+  const [video, setVideo] = useState<VideoState>(!IN_CLAUDE && !followup && ad.videoId ? 'loading' : 'none');
   useEffect(() => {
-    if (followup || !ad.videoId) return;
+    if (IN_CLAUDE || followup || !ad.videoId) return;
     let alive = true;
     loadVideoFile(ad.videoId, client.instagram).then(
       (file) => alive && setVideo(file ?? 'missing'),
@@ -234,8 +235,9 @@ function SendFlow({ send, client, ad, mode }: { send: SendRecord; client: Client
           <div className="mt-2 flex justify-center gap-5 text-[15px]">
             <a
               className="min-h-10 py-2 text-accent-ink underline underline-offset-4"
-              href={channel === 'whatsapp' ? `whatsapp://send?phone=${client.whatsapp}` : instagramProfileUrl(client.instagram)}
-              target={channel === 'whatsapp' ? undefined : '_blank'}
+              href={channel === 'instagram' ? instagramProfileUrl(client.instagram)
+                : IN_CLAUDE ? `https://api.whatsapp.com/send?phone=${client.whatsapp}` : `whatsapp://send?phone=${client.whatsapp}`}
+              target={channel === 'whatsapp' && !IN_CLAUDE ? undefined : '_blank'}
               rel="noopener"
               onClick={() => text && copyText(text)}
             >

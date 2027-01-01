@@ -1,6 +1,7 @@
 import { ImagePlus, LoaderCircle, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { isVideo, makeCover, useMediaUrl } from '../lib/media.ts';
+import { IN_CLAUDE } from '../lib/platform.ts';
 import { formatBytes } from '../lib/storage.ts';
 import { cx } from './ui.tsx';
 
@@ -72,7 +73,7 @@ export function PickedPreview({ picked, onClear, className }: { picked: Picked; 
       >
         <X size={18} />
       </button>
-      {picked.video && (
+      {picked.video && !IN_CLAUDE && (
         <span className="absolute bottom-1.5 start-1.5 rounded-full bg-black/55 px-2 py-0.5 text-xs text-white">
           {formatBytes(picked.file.size)}
         </span>

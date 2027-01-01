@@ -110,6 +110,8 @@ export interface Media {
   type: string;
   size: number;
   createdAt: number;
+  /** Only inside Claude: the picture's id in the page's own file store. There is no `files` row then. */
+  asset?: string;
 }
 
 /** The bytes of a media record, kept apart so lists and sizes never load a video. */

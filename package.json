@@ -7,15 +7,18 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
+    "build:claude": "tsc --noEmit && vite build --mode claude",
     "release": "npm run build && rm -rf docs && cp -R dist docs",
     "preview": "vite preview --port 4173 --strictPort",
     "test": "node --test tests/unit/*.test.ts",
-    "test:e2e": "node tests/e2e/run.mjs"
+    "test:e2e": "node tests/e2e/run.mjs",
+    "test:claude": "node tests/claude/run.mjs"
   },
   "dependencies": {
     "@fontsource-variable/readex-pro": "^6.0.2",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
+    "fake-indexeddb": "^6.2.9",
     "lucide-react": "^1.98.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

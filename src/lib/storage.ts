@@ -1,3 +1,4 @@
+import { cloud } from './cloud.ts';
 import { db } from './db.ts';
 
 export function isQuotaError(error: unknown): boolean {
@@ -27,6 +28,10 @@ export interface Usage {
 
 export async function readUsage(): Promise<Usage> {
   const usage: Usage = { videos: 0, videoCount: 0, images: 0, quota: null, persisted: false };
+  if (cloud) {
+    const used = await cloud.usage();
+    return { ...usage, images: used?.bytes ?? 0, quota: used?.maxBytes ?? null, persisted: true };
+  }
   await db.media.each((media) => {
     if (media.kind === 'video') {
       usage.videos += media.size;

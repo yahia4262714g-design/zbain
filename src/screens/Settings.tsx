@@ -5,6 +5,7 @@ import { useData } from '../lib/data.tsx';
 import { countDays, relativeDay } from '../lib/dates.ts';
 import { toLatinDigits } from '../lib/digits.ts';
 import { CURRENCIES } from '../lib/money.ts';
+import { IN_CLAUDE } from '../lib/platform.ts';
 import { navigate } from '../lib/router.ts';
 import { applyTheme, updateSettings } from '../lib/settings.ts';
 import { askForPersistence, formatBytes, readUsage, type Usage } from '../lib/storage.ts';
@@ -102,7 +103,9 @@ export function Settings() {
           <StorageUsed />
         </div>
         <p className="mt-3 px-1 text-sm text-muted">
-          كل إشي محفوظ على هالآيفون بس، وما حدا غيرك بيشوفه. إذا حذفت التطبيق من الشاشة بتنحذف البيانات معه، فخلي عندك نسخة احتياطية.
+          {IN_CLAUDE
+            ? 'كل إشي محفوظ بحسابك بـClaude، مش على الآيفون. الصفحة خاصة فيك، وبتفتحها من أي جهاز داخل عليه بحسابك. إذا حذفت الصفحة من Claude بتنحذف البيانات معها.'
+            : 'كل إشي محفوظ على هالآيفون بس، وما حدا غيرك بيشوفه. إذا حذفت التطبيق من الشاشة بتنحذف البيانات معه، فخلي عندك نسخة احتياطية.'}
         </p>
       </Section>
 
@@ -155,7 +158,7 @@ function StorageUsed() {
         </div>
       )}
       <p className="mt-2 text-sm text-muted">
-        {usage.videoCount ? `فيديوهات: ${usage.videoCount} (${formatBytes(usage.videos)})` : 'ما في فيديوهات مخزّنة'} · صور: {formatBytes(usage.images)}
+        {IN_CLAUDE ? '' : usage.videoCount ? `فيديوهات: ${usage.videoCount} (${formatBytes(usage.videos)})` : 'ما في فيديوهات مخزّنة'}{!IN_CLAUDE && ' · '}صور: {formatBytes(usage.images)}
         {usage.quota && ` · المتاح: ${formatBytes(usage.quota - used)}`}
       </p>
       {!usage.persisted && (

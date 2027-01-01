@@ -1,7 +1,7 @@
 // Caches the app files only. User data lives in IndexedDB and is never touched here.
 const PREFIX = 'al-omala-';
-const CACHE = `${PREFIX}1e849be8c3`;
-const FILES = ["./","assets/index--41WhEGr.js","assets/index-BJCBQZZu.css","assets/readex-pro-arabic-wght-normal-LoHbcz4b.woff2","assets/readex-pro-extra-wght-normal-CSxYLRuo.woff2","assets/readex-pro-latin-ext-wght-normal-B4OR4vMT.woff2","assets/readex-pro-latin-wght-normal-_T8xJVRT.woff2","assets/readex-pro-vietnamese-wght-normal-DWE7D-XN.woff2","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/icon.svg","manifest.webmanifest","theme.js"];
+const CACHE = `${PREFIX}2d67de609a`;
+const FILES = ["./","assets/index-9eMEsWnb.js","assets/index-CaghHpKr.css","assets/readex-pro-arabic-wght-normal-LoHbcz4b.woff2","assets/readex-pro-extra-wght-normal-CSxYLRuo.woff2","assets/readex-pro-latin-ext-wght-normal-B4OR4vMT.woff2","assets/readex-pro-latin-wght-normal-_T8xJVRT.woff2","assets/readex-pro-vietnamese-wght-normal-DWE7D-XN.woff2","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/icon.svg","manifest.webmanifest","theme.js"];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

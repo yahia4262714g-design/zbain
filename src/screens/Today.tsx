@@ -9,6 +9,7 @@ import { updateSettings } from '../lib/settings.ts';
 import { countGroups, GROUP_LABEL, type StatusGroup } from '../lib/status.ts';
 import type { SendRecord } from '../lib/types.ts';
 import { guard, showToast } from '../lib/ui.ts';
+import { IN_CLAUDE } from '../lib/platform.ts';
 import { ChannelIcon, Growth } from '../components/icons.tsx';
 import { Cover, Thumb } from '../components/parts.tsx';
 import { Empty, Section, TabTitle } from '../components/ui.tsx';
@@ -46,7 +47,7 @@ export function Today() {
 
   const lastSafe = settings.lastBackupAt ?? settings.firstUseAt;
   const backupDue =
-    data.ads.length > 0 && dayDiff(lastSafe, now) >= BACKUP_DAYS &&
+    !IN_CLAUDE && data.ads.length > 0 && dayDiff(lastSafe, now) >= BACKUP_DAYS &&
     (settings.backupSnoozedUntil === null || settings.backupSnoozedUntil <= now);
 
   if (!data.ads.length && !data.clients.length) {

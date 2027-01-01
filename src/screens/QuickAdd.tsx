@@ -5,9 +5,11 @@ import { useData } from '../lib/data.tsx';
 import { cleanInstagram } from '../lib/instagram.ts';
 import { isVideo, makeCover, saveMedia } from '../lib/media.ts';
 import { formatPhone, normalizePhone } from '../lib/phone.ts';
+import { IN_CLAUDE } from '../lib/platform.ts';
 import { navigate } from '../lib/router.ts';
 import { updateSettings } from '../lib/settings.ts';
 import { buildAiRequest, fillTemplate, searchKey } from '../lib/text.ts';
+import { readTyped, useKeepTyped } from '../lib/typed.ts';
 import type { Client } from '../lib/types.ts';
 import { guard, showToast } from '../lib/ui.ts';
 import { InstagramField, MessageBox, PhoneField, PlanPicker } from '../components/fields.tsx';
@@ -22,12 +24,21 @@ export async function storePicked(picked: Picked | null, coverOnly: boolean) {
   try {
     const cover = picked.cover ?? (picked.working ? await makeCover(picked.file) : null);
     if (cover) saved.coverId = await saveMedia('cover', cover, 'cover.jpg');
-    if (picked.video && !coverOnly) saved.videoId = await saveMedia('video', picked.file, picked.file.name);
+    if (picked.video && !coverOnly && !IN_CLAUDE) saved.videoId = await saveMedia('video', picked.file, picked.file.name);
     return saved;
   } catch (error) {
     await releaseMedia([saved.coverId, saved.videoId]);
     throw error;
   }
+}
+
+interface Typed {
+  brand: string;
+  instagram: string;
+  phone: string;
+  product: string;
+  message: string;
+  plannedAt: number | null;
 }
 
 export function QuickAdd({ draftId, clientId }: { draftId: string | null; clientId: string | null }) {
@@ -38,12 +49,15 @@ export function QuickAdd({ draftId, clientId }: { draftId: string | null; client
 
   const { picked, pick, clear } = usePicked();
   const [many, setMany] = useState<File[] | null>(null);
-  const [brand, setBrand] = useState(preset?.brand ?? draft?.title ?? '');
-  const [instagram, setInstagram] = useState(preset?.instagram ?? '');
-  const [phone, setPhone] = useState(preset?.whatsapp ? `+${preset.whatsapp}` : '');
-  const [product, setProduct] = useState(draft?.product ?? '');
-  const [message, setMessage] = useState('');
-  const [plannedAt, setPlannedAt] = useState<number | null>(null);
+  const screen = `new/${draftId ?? ''}/${clientId ?? ''}`;
+  const [typed] = useState(() => readTyped<Typed>(screen));
+  const [brand, setBrand] = useState(typed.brand ?? preset?.brand ?? draft?.title ?? '');
+  const [instagram, setInstagram] = useState(typed.instagram ?? preset?.instagram ?? '');
+  const [phone, setPhone] = useState(typed.phone ?? (preset?.whatsapp ? `+${preset.whatsapp}` : ''));
+  const [product, setProduct] = useState(typed.product ?? draft?.product ?? '');
+  const [message, setMessage] = useState(typed.message ?? '');
+  const [plannedAt, setPlannedAt] = useState<number | null>(typed.plannedAt ?? null);
+  useKeepTyped(screen, { brand, instagram, phone, product, message, plannedAt } satisfies Typed);
   const [coverOnly, setCoverOnly] = useState(settings.coverOnly);
   const [errors, setErrors] = useState<{ brand?: string; instagram?: string; phone?: string }>({});
   const [saving, setSaving] = useState(false);
@@ -51,8 +65,8 @@ export function QuickAdd({ draftId, clientId }: { draftId: string | null; client
 
   const username = cleanInstagram(instagram);
   const known = clients.find((c) => username && c.instagram === username);
-  const typed = searchKey(brand);
-  const matches = known || !typed ? [] : clients.filter((c) => !c.archived && searchKey(c.brand).includes(typed)).slice(0, 3);
+  const search = searchKey(brand);
+  const matches = known || !search ? [] : clients.filter((c) => !c.archived && searchKey(c.brand).includes(search)).slice(0, 3);
 
   function useClient(client: Client) {
     setBrand(client.brand);
@@ -150,7 +164,9 @@ export function QuickAdd({ draftId, clientId }: { draftId: string | null; client
             </FilePick>
           )}
           <div className="flex min-w-0 flex-1 flex-col justify-center text-[15px] text-muted">
-            {picked?.video ? (
+            {IN_CLAUDE ? (
+              <p>{picked?.video ? 'رح ينحفظ الغلاف بس. الفيديو بيضل بالصور، وبتبعته من هناك.' : 'اختياري. اختار الفيديو عشان يطلع غلافه هون. الفيديو نفسه بيضل بالصور.'}</p>
+            ) : picked?.video ? (
               <Switch
                 checked={coverOnly} onChange={setCoverOnly} label="خزّن الغلاف بس"
                 hint={coverOnly ? 'الفيديو بيضل بالصور، وبتبعته من هناك.' : 'الفيديو رح يتخزّن جوّا التطبيق.'}
@@ -310,9 +326,11 @@ function ManyDrafts({ files, onBack }: { files: File[]; onBack: () => void }) {
           </li>
         ))}
       </ul>
-      <div className="card mt-4 px-4">
-        <Switch checked={coverOnly} onChange={setCoverOnly} label="خزّن الأغلفة بس" hint="الفيديوهات بتضل بالصور." />
-      </div>
+      {!IN_CLAUDE && (
+        <div className="card mt-4 px-4">
+          <Switch checked={coverOnly} onChange={setCoverOnly} label="خزّن الأغلفة بس" hint="الفيديوهات بتضل بالصور." />
+        </div>
+      )}
       <div className="dock">
         <div className="grid grid-cols-[3fr_2fr] gap-3">
           <button type="button" className="btn btn-main btn-big" disabled={saving || ready < files.length} onClick={() => void saveAll()}>

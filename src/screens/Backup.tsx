@@ -5,7 +5,8 @@ import {
 } from '../lib/backup.ts';
 import { useData } from '../lib/data.tsx';
 import { relativeDay } from '../lib/dates.ts';
-import { canShareFiles, downloadFile, shareFiles } from '../lib/share.ts';
+import { IN_CLAUDE } from '../lib/platform.ts';
+import { saveFile as handOver } from '../lib/share.ts';
 import { formatBytes } from '../lib/storage.ts';
 import { guard, showToast } from '../lib/ui.ts';
 import { FilePick } from '../components/pickers.tsx';
@@ -19,7 +20,7 @@ const ERRORS: Record<RestoreErrorCode, string> = {
 
 export function Backup() {
   const { settings, ads } = useData();
-  const videoCount = ads.filter((ad) => ad.videoId).length;
+  const videoCount = IN_CLAUDE ? 0 : ads.filter((ad) => ad.videoId).length;
   const [withVideos, setWithVideos] = useState(true);
   const [parts, setParts] = useState<BackupPart[] | null>(null);
   const [saved, setSaved] = useState<number[]>([]);
@@ -57,15 +58,9 @@ export function Backup() {
 
   function saveFile() {
     if (!file || !current) return;
-    if (!canShareFiles([file])) {
-      downloadFile(file);
-      void afterSave(current.index);
-      return;
-    }
-    void shareFiles([file]).then((result) => {
-      if (result === 'cancelled') return;
-      if (result === 'blocked') downloadFile(file);
-      void afterSave(current.index);
+    void handOver(file).then((result) => {
+      if (result === 'shared') void afterSave(current.index);
+      if (result === 'blocked') showToast('ما انحفظ الملف هون. جرّب من الكمبيوتر.');
     });
   }
 
@@ -73,7 +68,9 @@ export function Backup() {
     <main className="page">
       <ScreenHeader title="النسخة الاحتياطية" fallback="settings" />
       <p className="text-muted">
-        بياناتك على هالآيفون بس. إذا انحذف التطبيق أو ضاع الجهاز بتروح. احفظ نسخة بـ"الملفات" أو iCloud كل أسبوعين.
+        {IN_CLAUDE
+          ? 'بياناتك محفوظة بحسابك بـClaude. هاي نسخة إضافية إلك، احفظها وين ما بدك.'
+          : 'بياناتك على هالآيفون بس. إذا انحذف التطبيق أو ضاع الجهاز بتروح. احفظ نسخة بـ"الملفات" أو iCloud كل أسبوعين.'}
       </p>
 
       {!parts ? (
